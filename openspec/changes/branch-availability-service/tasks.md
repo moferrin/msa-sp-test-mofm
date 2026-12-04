@@ -46,24 +46,24 @@ Chain strategy: pending
 
 ## Phase 4: Infrastructure Output Adapters & Simulators
 
-- [ ] 4.1 Create simulators (`8001`-`8003`) and launcher: `providers_sim/provider_a.py`, `providers_sim/provider_b.py`, `providers_sim/provider_c.py`, `providers_sim/run_providers.py`.
-- [ ] 4.2 Implement Ecuador branch catalog in `app/infrastructure/output/adapter/repository/in_memory_branch_repository.py`.
-- [ ] 4.3 Implement monotonic TTL cache, per-key `asyncio.Lock` singleflight, stats in `app/infrastructure/output/adapter/cache/memory_cache.py`.
-- [ ] 4.4 Implement async circuit breaker and `httpx`/`tenacity` client in `app/infrastructure/output/adapter/provider/circuit_breaker.py`, `app/infrastructure/output/adapter/provider/base_http_provider.py`.
-- [ ] 4.5 Implement adapters (JSON, `defusedxml` XXE-safe XML, unstable JSON): `app/infrastructure/output/adapter/provider/provider_a_adapter.py`, `app/infrastructure/output/adapter/provider/provider_b_adapter.py`, `app/infrastructure/output/adapter/provider/provider_c_adapter.py`.
-- [ ] 4.6 Implement settings, secret-safe `structlog` JSON, DI container: `app/infrastructure/config/settings.py`, `app/infrastructure/config/logging.py`, `app/infrastructure/config/container.py`.
+- [x] 4.1 Create simulators (`8001`-`8003`) and launcher: `providers_sim/provider_a.py`, `providers_sim/provider_b.py`, `providers_sim/provider_c.py`, `providers_sim/run_providers.py`.
+- [x] 4.2 Implement Ecuador branch catalog in `app/infrastructure/output/adapter/repository/in_memory_branch_repository.py`.
+- [x] 4.3 Implement monotonic TTL cache, per-key `asyncio.Lock` singleflight, stats in `app/infrastructure/output/adapter/cache/memory_cache.py`.
+- [x] 4.4 Implement async circuit breaker and `httpx`/`tenacity` client in `app/infrastructure/output/adapter/provider/circuit_breaker.py`, `app/infrastructure/output/adapter/provider/base_http_provider.py`.
+- [x] 4.5 Implement adapters (JSON, `defusedxml` XXE-safe XML, unstable JSON): `app/infrastructure/output/adapter/provider/provider_a_adapter.py`, `app/infrastructure/output/adapter/provider/provider_b_adapter.py`, `app/infrastructure/output/adapter/provider/provider_c_adapter.py`.
+- [x] 4.6 Implement settings, secret-safe `structlog` JSON, DI container: `app/infrastructure/config/settings.py`, `app/infrastructure/config/logging.py`, `app/infrastructure/config/container.py`.
 
 ## Phase 5: Infrastructure Input Adapters & App Wiring
 
-- [ ] 5.1 Implement RFC 7807 handlers (401/404/422/429/500/503 + `correlation_id`) in `app/infrastructure/exception/handlers.py`.
-- [ ] 5.2 Implement constant-time `X-API-Key` auth in `app/infrastructure/input/adapter/rest/security.py`.
-- [ ] 5.3 Implement correlation/timing, 60-rpm rate limiter, security headers: `app/infrastructure/input/adapter/rest/middlewares/correlation.py`, `app/infrastructure/input/adapter/rest/middlewares/rate_limit.py`, `app/infrastructure/input/adapter/rest/middlewares/security_headers.py`.
-- [ ] 5.4 Implement strict Pydantic v2 schemas (`extra="forbid"`): `app/infrastructure/input/adapter/rest/schemas/common.py`, `app/infrastructure/input/adapter/rest/schemas/branch.py`, `app/infrastructure/input/adapter/rest/schemas/availability.py`.
-- [ ] 5.5 Implement BIAN/health/stats routers and FastAPI lifespan wiring: `app/infrastructure/input/adapter/rest/routers/branches.py`, `app/infrastructure/input/adapter/rest/routers/health.py`, `app/main.py`.
+- [x] 5.1 Implement RFC 7807 handlers (401/404/422/429/500/503 + `correlation_id`) in `app/infrastructure/exception/handlers.py`.
+- [x] 5.2 Implement constant-time `X-API-Key` auth in `app/infrastructure/input/adapter/rest/security.py`.
+- [x] 5.3 Implement correlation/timing, 60-rpm rate limiter, security headers: `app/infrastructure/input/adapter/rest/middlewares/correlation.py`, `app/infrastructure/input/adapter/rest/middlewares/rate_limit.py`, `app/infrastructure/input/adapter/rest/middlewares/security_headers.py`.
+- [x] 5.4 Implement strict Pydantic v2 schemas (`extra="forbid"`): `app/infrastructure/input/adapter/rest/schemas/common.py`, `app/infrastructure/input/adapter/rest/schemas/branch.py`, `app/infrastructure/input/adapter/rest/schemas/availability.py`.
+- [x] 5.5 Implement BIAN/health/stats routers and FastAPI lifespan wiring: `app/infrastructure/input/adapter/rest/routers/branches.py`, `app/infrastructure/input/adapter/rest/routers/health.py`, `app/main.py`.
 
 ## Phase 6: Automated Tests, Documentation & Evaluation Deliverables
 
-- [ ] 6.1 Unit tests (`tests/unit/test_domain_and_services.py`, `tests/unit/test_output_adapters.py`): Scatter-Gather (`COMPLETE`/`PARTIAL`/503), filters, TTL/singleflight, CB, retries/no-4xx, `defusedxml` XXE.
-- [ ] 6.2 ASGI API tests (`tests/api/test_api_endpoints.py`): `X-API-Key` 401, 429, headers, RFC 7807 404/422/503, `X-Cache`/`X-Cache-TTL`, health probes, simulators (`>=80%` cov).
-- [ ] 6.3 Write English runbook `README.md` and Spanish 7-question evaluation doc `docs/SOLUCION.md`.
-- [ ] 6.4 Update `openspec/config.yaml` testing config once `uv run pytest` is verified.
+- [x] 6.1 Unit tests (`tests/unit/test_domain_and_services.py`, `tests/unit/test_output_adapters.py`): Scatter-Gather (`COMPLETE`/`PARTIAL`/503), filters, TTL/singleflight, CB, retries/no-4xx, `defusedxml` XXE.
+- [x] 6.2 ASGI API tests (`tests/api/test_api_endpoints.py`): `X-API-Key` 401, 429, headers, RFC 7807 404/422/503, `X-Cache`/`X-Cache-TTL`, health probes, simulators (`>=80%` cov).
+- [x] 6.3 Write English runbook `README.md` and Spanish 7-question evaluation doc `docs/SOLUCION.md`.
+- [x] 6.4 Update `openspec/config.yaml` testing config once `uv run pytest` is verified.

@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "msa-sp-test-mofm"
 version = "1.0.0"
 description = "BIAN-aligned commercial branch servicing availability microservice for Banco Pichincha"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "defusedxml>=0.7.1",
@@ -33,6 +34,7 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-ra"
 

@@ -72,13 +72,25 @@ sequenceDiagram
 
 ```python
 class GetBranchAvailabilityUseCase(Protocol):
-    async def execute(self, branch_id: str, target_date: date, service_type: ServiceType) -> QueryResult[BranchAvailability]: ...
+    async def execute(
+        self, branch_id: str, target_date: date, service_type: ServiceType
+    ) -> QueryResult[BranchAvailability]: ...
+
 
 class ListBranchesUseCase(Protocol):
-    async def execute(self, *, city: str | None = None, province: str | None = None, region: Region | None = None, service_type: ServiceType | None = None) -> QueryResult[list[Branch]]: ...
+    async def execute(
+        self,
+        *,
+        city: str | None = None,
+        province: str | None = None,
+        region: Region | None = None,
+        service_type: ServiceType | None = None,
+    ) -> QueryResult[list[Branch]]: ...
+
 
 class HealthCheckUseCase(Protocol):
     async def check_readiness(self) -> ReadinessStatus: ...
+
 
 class CacheStatsUseCase(Protocol):
     def get_stats(self) -> CacheStats: ...
@@ -89,17 +101,35 @@ class CacheStatsUseCase(Protocol):
 ```python
 class BranchRepositoryPort(Protocol):
     async def find_by_id(self, branch_id: str) -> Branch | None: ...
-    async def find_all(self, *, city: str | None = None, province: str | None = None, region: Region | None = None, service_type: ServiceType | None = None) -> list[Branch]: ...
+    async def find_all(
+        self,
+        *,
+        city: str | None = None,
+        province: str | None = None,
+        region: Region | None = None,
+        service_type: ServiceType | None = None,
+    ) -> list[Branch]: ...
+
 
 class AvailabilityProviderPort(Protocol):
     provider_id: str
-    async def fetch_availability(self, branch_id: str, target_date: date, service_type: ServiceType) -> ProviderResult: ...
+
+    async def fetch_availability(
+        self, branch_id: str, target_date: date, service_type: ServiceType
+    ) -> ProviderResult: ...
     async def check_health(self) -> bool: ...
+
 
 class CachePort(Protocol):
     async def get(self, key: str) -> tuple[Any, int] | None: ...
     async def set(self, key: str, value: Any, ttl_seconds: int) -> None: ...
-    async def get_or_load(self, key: str, ttl_seconds: int, loader: Callable[[], Awaitable[T]], should_cache: Callable[[T], bool] = lambda _: True) -> tuple[T, bool, int]: ...
+    async def get_or_load(
+        self,
+        key: str,
+        ttl_seconds: int,
+        loader: Callable[[], Awaitable[T]],
+        should_cache: Callable[[T], bool] = lambda _: True,
+    ) -> tuple[T, bool, int]: ...
     def stats(self) -> CacheStats: ...
 ```
 
