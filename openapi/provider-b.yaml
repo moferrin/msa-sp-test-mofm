@@ -1,0 +1,164 @@
+openapi: 3.1.0
+info:
+  title: External Provider B — Legacy XML Availability API
+  version: 1.0.0
+  description: >-
+    Wire contract for External Provider B (port 8002). Legacy XML provider
+    returning structured XML availability documents. Consumers MUST parse
+    responses using XXE-safe defenses (defusedxml) forbidding DTD declarations
+    and external entities.
+servers:
+  - url: http://127.0.0.1:8002
+    description: Local Provider B simulator
+
+paths:
+  /provider-b/v1/slots:
+    get:
+      summary: Query XML availability slots
+      operationId: getProviderBSlots
+      parameters:
+        - name: branch_code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: target_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: service_category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCOUNT_OPENING
+              - CREDITS
+              - INVESTMENTS
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: XML availability document.
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/BranchAvailabilityXml"
+              example: |
+                <?xml version="1.0" encoding="UTF-8"?>
+                <BranchAvailabilityResponse provider="provider-b" branchCode="BR-001" date="2026-12-10">
+                  <Slots>
+                    <Slot id="PB-BR001-0930" serviceType="ACCOUNT_OPENING" status="AVAILABLE" availableSpots="2">
+                      <StartTime>09:30</StartTime>
+                      <EndTime>10:00</EndTime>
+                    </Slot>
+                  </Slots>
+                </BranchAvailabilityResponse>
+        "400":
+          description: Invalid query parameters.
+          content:
+            application/xml:
+              schema:
+                type: string
+
+  /health:
+    get:
+      summary: Provider B health check
+      operationId: getProviderBHealth
+      responses:
+        "200":
+          description: Provider B is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, provider]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  provider:
+                    type: string
+                    const: provider-b
+
+components:
+  schemas:
+    BranchAvailabilityXml:
+      type: object
+      xml:
+        name: BranchAvailabilityResponse
+      required:
+        - provider
+        - branchCode
+        - date
+        - Slots
+      properties:
+        provider:
+          type: string
+          xml:
+            attribute: true
+        branchCode:
+          type: string
+          xml:
+            attribute: true
+        date:
+          type: string
+          format: date
+          xml:
+            attribute: true
+        Slots:
+          type: array
+          xml:
+            name: Slots
+            wrapped: true
+          items:
+            $ref: "#/components/schemas/XmlSlot"
+
+    XmlSlot:
+      type: object
+      xml:
+        name: Slot
+      required:
+        - id
+        - serviceType
+        - status
+        - availableSpots
+        - StartTime
+        - EndTime
+      properties:
+        id:
+          type: string
+          xml:
+            attribute: true
+        serviceType:
+          type: string
+          enum:
+            - ACCOUNT_OPENING
+            - CREDITS
+            - INVESTMENTS
+          xml:
+            attribute: true
+        status:
+          type: string
+          enum:
+            - AVAILABLE
+            - LIMITED
+            - UNAVAILABLE
+          xml:
+            attribute: true
+        availableSpots:
+          type: integer
+          minimum: 0
+          xml:
+            attribute: true
+        StartTime:
+          type: string
+          examples: ["09:30"]
+        EndTime:
+          type: string
+          examples: ["10:00"]

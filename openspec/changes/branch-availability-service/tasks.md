@@ -27,22 +27,22 @@ Chain strategy: pending
 
 ## Phase 1: Project Scaffolding & Contract-First OpenAPI 3.1
 
-- [ ] 1.1 Create `pyproject.toml`, `.gitignore`, `.env.example` (`uv`/`hatchling`, `packages = ["app"]`, deps, pytest, ruff).
-- [ ] 1.2 Create `openapi/openapi.yaml` (OpenAPI 3.1): BIAN routes, `X-API-Key`, diagnostic headers, RFC 7807 `ProblemDetails`.
-- [ ] 1.3 Create `openapi/provider-a.yaml`, `openapi/provider-b.yaml`, `openapi/provider-c.yaml` (JSON, XML, unstable JSON contracts).
+- [x] 1.1 Create `pyproject.toml`, `.gitignore`, `.env.example` (`uv`/`hatchling`, `packages = ["app"]`, deps, pytest, ruff).
+- [x] 1.2 Create `openapi/openapi.yaml` (OpenAPI 3.1): BIAN routes, `X-API-Key`, diagnostic headers, RFC 7807 `ProblemDetails`.
+- [x] 1.3 Create `openapi/provider-a.yaml`, `openapi/provider-b.yaml`, `openapi/provider-c.yaml` (JSON, XML, unstable JSON contracts).
 
 ## Phase 2: Pure Domain Layer
 
-- [ ] 2.1 Create stdlib enums: `app/domain/type/service_type.py`, `app/domain/type/availability_status.py`, `app/domain/type/region.py`.
-- [ ] 2.2 Create frozen stdlib models: `app/domain/model/branch.py`, `app/domain/model/availability.py`, `app/domain/model/cache.py`, `app/domain/model/query_result.py`.
-- [ ] 2.3 Create domain/integration exceptions in `app/domain/exception/errors.py`.
+- [x] 2.1 Create stdlib enums: `app/domain/type/service_type.py`, `app/domain/type/availability_status.py`, `app/domain/type/region.py`.
+- [x] 2.2 Create frozen stdlib models: `app/domain/model/branch.py`, `app/domain/model/availability.py`, `app/domain/model/cache.py`, `app/domain/model/query_result.py`.
+- [x] 2.3 Create domain/integration exceptions in `app/domain/exception/errors.py`.
 
 ## Phase 3: Application Layer
 
-- [ ] 3.1 Create inbound `Protocol`s: `app/application/port/input/availability_use_case.py`, `app/application/port/input/branch_directory_use_case.py`, `app/application/port/input/health_use_case.py`.
-- [ ] 3.2 Create outbound `Protocol`s: `app/application/port/output/branch_repository.py`, `app/application/port/output/availability_provider.py`, `app/application/port/output/cache_port.py`.
-- [ ] 3.3 Implement Scatter-Gather, 45s `COMPLETE`-only cache, `COMPLETE`/`PARTIAL`/503 in `app/application/service/availability_service.py`.
-- [ ] 3.4 Implement 600s directory filtering/lookup in `app/application/service/branch_directory_service.py` and health/stats in `app/application/service/observability_service.py`.
+- [x] 3.1 Create inbound `Protocol`s: `app/application/port/input/availability_use_case.py`, `app/application/port/input/branch_directory_use_case.py`, `app/application/port/input/health_use_case.py`.
+- [x] 3.2 Create outbound `Protocol`s: `app/application/port/output/branch_repository.py`, `app/application/port/output/availability_provider.py`, `app/application/port/output/cache_port.py`.
+- [x] 3.3 Implement Scatter-Gather, 45s `COMPLETE`-only cache, `COMPLETE`/`PARTIAL`/503 in `app/application/service/availability_service.py`.
+- [x] 3.4 Implement 600s directory filtering/lookup in `app/application/service/branch_directory_service.py` and health/stats in `app/application/service/observability_service.py`.
 
 ## Phase 4: Infrastructure Output Adapters & Simulators
 

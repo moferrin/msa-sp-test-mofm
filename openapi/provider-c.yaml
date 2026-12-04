@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: External Provider C — Unstable JSON Availability API
+  version: 1.0.0
+  description: >-
+    Wire contract for External Provider C (port 8003). Flat JSON provider with
+    configurable latency spikes and transient 502/503/504 failure simulation to
+    exercise retry, timeout, circuit breaker, and PARTIAL degradation behavior.
+servers:
+  - url: http://127.0.0.1:8003
+    description: Local Provider C simulator
+
+paths:
+  /provider-c/v1/appointments/availability:
+    get:
+      summary: Query flat JSON availability items (with fault injection profile)
+      operationId: getProviderCAvailability
+      parameters:
+        - name: branch_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: service_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCOUNT_OPENING
+              - CREDITS
+              - INVESTMENTS
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Flat JSON availability items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderCAvailabilityResponse"
+        "502":
+          description: Simulated transient upstream bad gateway.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFault"
+        "503":
+          description: Simulated transient upstream service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFault"
+        "504":
+          description: Simulated transient upstream gateway timeout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFault"
+
+  /health:
+    get:
+      summary: Provider C health check
+      operationId: getProviderCHealth
+      responses:
+        "200":
+          description: Provider C is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, provider]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  provider:
+                    type: string
+                    const: provider-c
+
+components:
+  schemas:
+    ProviderCAvailabilityResponse:
+      type: object
+      required:
+        - source
+        - branch_id
+        - query_date
+        - items
+      properties:
+        source:
+          type: string
+          const: provider-c
+        branch_id:
+          type: string
+        query_date:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderCItem"
+
+    ProviderCItem:
+      type: object
+      required:
+        - slot_ref
+        - category
+        - start
+        - end
+        - availability
+        - remaining
+      properties:
+        slot_ref:
+          type: string
+        category:
+          type: string
+          enum:
+            - ACCOUNT_OPENING
+            - CREDITS
+            - INVESTMENTS
+        start:
+          type: string
+          examples: ["10:00"]
+        end:
+          type: string
+          examples: ["10:30"]
+        availability:
+          type: string
+          enum:
+            - AVAILABLE
+            - LIMITED
+            - UNAVAILABLE
+        remaining:
+          type: integer
+          minimum: 0
+
+    ProviderFault:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string

@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: External Provider A — Fast Nested JSON Availability API
+  version: 1.0.0
+  description: >-
+    Wire contract for External Provider A (port 8001). Low-latency, reliable
+    JSON provider returning nested branch schedule payloads grouped by service code.
+servers:
+  - url: http://127.0.0.1:8001
+    description: Local Provider A simulator
+
+paths:
+  /provider-a/v1/availability:
+    get:
+      summary: Query nested JSON availability slots
+      operationId: getProviderAAvailability
+      parameters:
+        - name: branch_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: service_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCOUNT_OPENING
+              - CREDITS
+              - INVESTMENTS
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Nested JSON schedule response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderAAvailabilityResponse"
+        "400":
+          description: Malformed request parameters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderError"
+
+  /health:
+    get:
+      summary: Provider A health check
+      operationId: getProviderAHealth
+      responses:
+        "200":
+          description: Provider A is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, provider]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  provider:
+                    type: string
+                    const: provider-a
+
+components:
+  schemas:
+    ProviderAAvailabilityResponse:
+      type: object
+      required:
+        - provider
+        - branch
+        - schedule
+      properties:
+        provider:
+          type: string
+          const: provider-a
+        branch:
+          type: object
+          required: [code, date]
+          properties:
+            code:
+              type: string
+            date:
+              type: string
+              format: date
+        schedule:
+          type: object
+          required: [services]
+          properties:
+            services:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProviderAServiceSchedule"
+
+    ProviderAServiceSchedule:
+      type: object
+      required:
+        - serviceCode
+        - windows
+      properties:
+        serviceCode:
+          type: string
+          enum:
+            - ACCOUNT_OPENING
+            - CREDITS
+            - INVESTMENTS
+        windows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderAWindow"
+
+    ProviderAWindow:
+      type: object
+      required:
+        - id
+        - from
+        - to
+        - state
+        - capacity
+      properties:
+        id:
+          type: string
+        from:
+          type: string
+          examples: ["09:00"]
+        to:
+          type: string
+          examples: ["09:30"]
+        state:
+          type: string
+          enum:
+            - AVAILABLE
+            - LIMITED
+            - UNAVAILABLE
+        capacity:
+          type: integer
+          minimum: 0
+
+    ProviderError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string

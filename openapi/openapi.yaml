@@ -1,0 +1,740 @@
+openapi: 3.1.0
+info:
+  title: Banco Pichincha Branch Availability Service
+  version: 1.0.0
+  description: >-
+    BIAN-aligned microservice for querying commercial branch directory metadata
+    (Branch Location Management) and commercial servicing availability
+    (Branch Location Operations) across three heterogeneous external providers
+    with Scatter-Gather aggregation, resilience, differentiated-TTL caching,
+    and RFC 7807 ProblemDetails error handling.
+  contact:
+    name: Banco Pichincha Architecture Team
+  x-bian-release: "12.0"
+  x-bian-service-domains:
+    - Branch Location Management
+    - Branch Location Operations
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+tags:
+  - name: Branch Location Management
+    description: Enabled commercial branch directory queries and lookup.
+    x-bian-service-domain: Branch Location Management
+    x-bian-functional-pattern: Manage
+  - name: Branch Location Operations
+    description: Commercial servicing slot availability queries via Scatter-Gather.
+    x-bian-service-domain: Branch Location Operations
+    x-bian-functional-pattern: Operate
+  - name: Observability
+    description: Health probes and cache telemetry endpoints.
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /api/v1/branches:
+    get:
+      tags:
+        - Branch Location Management
+      summary: List enabled commercial branches
+      description: >-
+        Returns enabled Banco Pichincha commercial branches matching optional
+        geographic and commercial service type filters (logical AND). Cached
+        with a 600-second TTL via Cache-Aside and per-key singleflight locking.
+      operationId: listBranches
+      x-bian-service-domain: Branch Location Management
+      x-bian-control-record: BranchLocationDirectory
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+        - name: city
+          in: query
+          required: false
+          description: Case-insensitive exact city filter (whitespace trimmed).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+            pattern: "^[A-Za-zÀ-ÿ0-9 .\\-]+$"
+        - name: province
+          in: query
+          required: false
+          description: Case-insensitive exact province filter (whitespace trimmed).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+            pattern: "^[A-Za-zÀ-ÿ0-9 .\\-]+$"
+        - name: region
+          in: query
+          required: false
+          description: Ecuadorian geographic region filter (case-insensitive).
+          schema:
+            $ref: "#/components/schemas/Region"
+        - name: service_type
+          in: query
+          required: false
+          description: Commercial servicing type offered by the branch.
+          schema:
+            $ref: "#/components/schemas/ServiceType"
+      responses:
+        "200":
+          description: Matching enabled commercial branches.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+            X-Cache:
+              $ref: "#/components/headers/X-Cache"
+            X-Cache-TTL:
+              $ref: "#/components/headers/X-Cache-TTL"
+            X-Response-Time-Ms:
+              $ref: "#/components/headers/X-Response-Time-Ms"
+            X-Content-Type-Options:
+              $ref: "#/components/headers/X-Content-Type-Options"
+            X-Frame-Options:
+              $ref: "#/components/headers/X-Frame-Options"
+            Referrer-Policy:
+              $ref: "#/components/headers/Referrer-Policy"
+            Cache-Control:
+              $ref: "#/components/headers/Cache-Control"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/branches/{branch_id}:
+    get:
+      tags:
+        - Branch Location Management
+      summary: Retrieve enabled branch details
+      description: >-
+        Returns full location metadata and supported commercial service types
+        for a single enabled branch. Returns HTTP 404 RFC 7807 ProblemDetails
+        when the branch does not exist or is disabled.
+      operationId: getBranchById
+      x-bian-service-domain: Branch Location Management
+      x-bian-control-record: BranchLocation
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+        - $ref: "#/components/parameters/BranchIdPath"
+      responses:
+        "200":
+          description: Enabled branch location details.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+            X-Cache:
+              $ref: "#/components/headers/X-Cache"
+            X-Cache-TTL:
+              $ref: "#/components/headers/X-Cache-TTL"
+            X-Response-Time-Ms:
+              $ref: "#/components/headers/X-Response-Time-Ms"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/BranchNotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/branches/{branch_id}/availability:
+    get:
+      tags:
+        - Branch Location Operations
+      summary: Query commercial servicing availability for a branch
+      description: >-
+        Executes concurrent Scatter-Gather queries across Providers A, B, and C
+        for the specified enabled branch, ISO 8601 date, and optional commercial
+        service type. Complete (3/3) responses are cached for 45 seconds;
+        partial (1-2/3) responses return HTTP 200 with completeness_status=PARTIAL
+        and bypass full-TTL caching; total provider failure (0/3) returns HTTP 503.
+      operationId: getBranchAvailability
+      x-bian-service-domain: Branch Location Operations
+      x-bian-control-record: BranchLocationOperatingSession
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+        - $ref: "#/components/parameters/BranchIdPath"
+        - name: date
+          in: query
+          required: true
+          description: Target service date in ISO 8601 format (YYYY-MM-DD), within current date and configured booking horizon.
+          schema:
+            type: string
+            format: date
+            examples:
+              - "2026-12-10"
+        - name: service_type
+          in: query
+          required: false
+          description: Optional commercial service type filter. Omit to query all enabled service types for the branch.
+          schema:
+            $ref: "#/components/schemas/ServiceType"
+      responses:
+        "200":
+          description: Aggregated branch availability (COMPLETE or PARTIAL).
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+            X-Cache:
+              $ref: "#/components/headers/X-Cache"
+            X-Cache-TTL:
+              $ref: "#/components/headers/X-Cache-TTL"
+            X-Response-Time-Ms:
+              $ref: "#/components/headers/X-Response-Time-Ms"
+            X-Content-Type-Options:
+              $ref: "#/components/headers/X-Content-Type-Options"
+            X-Frame-Options:
+              $ref: "#/components/headers/X-Frame-Options"
+            Referrer-Policy:
+              $ref: "#/components/headers/Referrer-Policy"
+            Cache-Control:
+              $ref: "#/components/headers/Cache-Control"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchAvailabilityResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/BranchNotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailableError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/cache/stats:
+    get:
+      tags:
+        - Observability
+      summary: Retrieve cache telemetry counters
+      description: Returns hit, miss, eviction, entry count, and hit rate metrics for the in-memory Cache-Aside store.
+      operationId: getCacheStats
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Current cache statistics.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+            X-Response-Time-Ms:
+              $ref: "#/components/headers/X-Response-Time-Ms"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CacheStatsResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /health/liveness:
+    get:
+      tags:
+        - Observability
+      summary: Service liveness probe
+      description: Unauthenticated probe returning HTTP 200 when the application process is alive.
+      operationId: getLiveness
+      security: []
+      responses:
+        "200":
+          description: Service process is alive.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LivenessResponse"
+
+  /health/readiness:
+    get:
+      tags:
+        - Observability
+      summary: Service readiness probe
+      description: >-
+        Unauthenticated probe reporting branch catalog, cache, and per-provider
+        circuit breaker readiness. Returns HTTP 503 when unable to serve traffic.
+      operationId: getReadiness
+      security: []
+      responses:
+        "200":
+          description: Service is ready (or degraded with at least one healthy provider).
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+        "503":
+          description: Service is unready (critical dependency uninitialized or all provider circuits OPEN).
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/X-Correlation-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Pre-shared API key validated with constant-time comparison.
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Optional caller-supplied correlation identifier propagated end to end. Auto-generated UUID when omitted.
+      schema:
+        type: string
+        maxLength: 128
+    BranchIdPath:
+      name: branch_id
+      in: path
+      required: true
+      description: Unique Banco Pichincha commercial branch identifier (e.g., BR-001).
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 32
+        pattern: "^[A-Za-z0-9\\-_]+$"
+
+  headers:
+    X-Correlation-ID:
+      description: Correlation identifier echoed across logs, upstream calls, and responses.
+      schema:
+        type: string
+    X-Cache:
+      description: Cache lookup outcome for business responses.
+      schema:
+        type: string
+        enum:
+          - HIT
+          - MISS
+    X-Cache-TTL:
+      description: Remaining TTL in seconds for cached entries, or configured TTL on cacheable MISS (0 when uncached).
+      schema:
+        type: integer
+        minimum: 0
+    X-Response-Time-Ms:
+      description: Server-side request processing time in milliseconds.
+      schema:
+        type: string
+    Retry-After:
+      description: Seconds the client should wait before retrying after rate limiting.
+      schema:
+        type: integer
+        minimum: 1
+    X-Content-Type-Options:
+      description: Prevents MIME type sniffing.
+      schema:
+        type: string
+        const: nosniff
+    X-Frame-Options:
+      description: Prevents clickjacking framing.
+      schema:
+        type: string
+        const: DENY
+    Referrer-Policy:
+      description: Suppresses referrer leakage.
+      schema:
+        type: string
+        const: no-referrer
+    Cache-Control:
+      description: Prevents intermediary caching of sensitive banking payloads.
+      schema:
+        type: string
+        const: no-store
+
+  responses:
+    UnauthorizedError:
+      description: Missing or invalid X-API-Key header.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    BranchNotFoundError:
+      description: Requested branch does not exist or is disabled.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ValidationError:
+      description: One or more request parameters failed validation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    RateLimitError:
+      description: Per-client rate limit exceeded.
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ServiceUnavailableError:
+      description: All external availability providers failed or have open circuit breakers.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalServerError:
+      description: Sanitized unexpected server error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    ServiceType:
+      type: string
+      enum:
+        - ACCOUNT_OPENING
+        - CREDITS
+        - INVESTMENTS
+    Region:
+      type: string
+      enum:
+        - COSTA
+        - SIERRA
+        - ORIENTE
+        - GALAPAGOS
+    AvailabilityStatus:
+      type: string
+      enum:
+        - COMPLETE
+        - PARTIAL
+    SlotStatus:
+      type: string
+      enum:
+        - AVAILABLE
+        - LIMITED
+        - UNAVAILABLE
+    ProviderStatus:
+      type: string
+      enum:
+        - OK
+        - TIMEOUT
+        - ERROR
+        - CIRCUIT_OPEN
+    CircuitState:
+      type: string
+      enum:
+        - CLOSED
+        - OPEN
+        - HALF_OPEN
+
+    Branch:
+      type: object
+      additionalProperties: false
+      required:
+        - branch_id
+        - name
+        - city
+        - province
+        - region
+        - address
+        - operating_hours
+        - service_types
+        - enabled
+      properties:
+        branch_id:
+          type: string
+          examples: ["BR-001"]
+        name:
+          type: string
+          examples: ["Agencia Matriz Amazonas"]
+        city:
+          type: string
+          examples: ["Quito"]
+        province:
+          type: string
+          examples: ["Pichincha"]
+        region:
+          $ref: "#/components/schemas/Region"
+        address:
+          type: string
+          examples: ["Av. Amazonas 4560 y Pereira"]
+        operating_hours:
+          type: string
+          examples: ["Mon-Fri 08:30-16:30"]
+        service_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceType"
+        enabled:
+          type: boolean
+
+    BranchListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - total
+        - branches
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        branches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Branch"
+
+    AvailabilitySlot:
+      type: object
+      additionalProperties: false
+      required:
+        - slot_id
+        - start_time
+        - end_time
+        - service_type
+        - status
+        - provider_id
+        - available_spots
+      properties:
+        slot_id:
+          type: string
+          examples: ["PA-BR001-0900"]
+        start_time:
+          type: string
+          pattern: "^\\d{2}:\\d{2}(:\\d{2})?$"
+          examples: ["09:00"]
+        end_time:
+          type: string
+          pattern: "^\\d{2}:\\d{2}(:\\d{2})?$"
+          examples: ["09:30"]
+        service_type:
+          $ref: "#/components/schemas/ServiceType"
+        status:
+          $ref: "#/components/schemas/SlotStatus"
+        provider_id:
+          type: string
+          examples: ["provider-a"]
+        available_spots:
+          type: integer
+          minimum: 0
+
+    ProviderWarning:
+      type: object
+      additionalProperties: false
+      required:
+        - provider_id
+        - status
+        - message
+      properties:
+        provider_id:
+          type: string
+          examples: ["provider-c"]
+        status:
+          $ref: "#/components/schemas/ProviderStatus"
+        message:
+          type: string
+          examples: ["Provider C timed out after 2.0s"]
+
+    BranchAvailabilityResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - branch_id
+        - branch_name
+        - date
+        - service_type
+        - completeness_status
+        - slots
+        - warnings
+        - providers_queried
+        - providers_succeeded
+        - generated_at
+      properties:
+        branch_id:
+          type: string
+        branch_name:
+          type: string
+        date:
+          type: string
+          format: date
+        service_type:
+          oneOf:
+            - $ref: "#/components/schemas/ServiceType"
+            - type: "null"
+        completeness_status:
+          $ref: "#/components/schemas/AvailabilityStatus"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilitySlot"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderWarning"
+        providers_queried:
+          type: array
+          items:
+            type: string
+        providers_succeeded:
+          type: array
+          items:
+            type: string
+        generated_at:
+          type: string
+          format: date-time
+
+    CacheStatsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - hits
+        - misses
+        - evictions
+        - entries
+        - hit_rate
+      properties:
+        hits:
+          type: integer
+          minimum: 0
+        misses:
+          type: integer
+          minimum: 0
+        evictions:
+          type: integer
+          minimum: 0
+        entries:
+          type: integer
+          minimum: 0
+        hit_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    LivenessResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+
+    ProviderHealth:
+      type: object
+      additionalProperties: false
+      required:
+        - provider_id
+        - healthy
+        - circuit_state
+        - detail
+      properties:
+        provider_id:
+          type: string
+        healthy:
+          type: boolean
+        circuit_state:
+          $ref: "#/components/schemas/CircuitState"
+        detail:
+          type: string
+
+    ReadinessResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - ready
+        - catalog_ready
+        - cache_ready
+        - providers
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - degraded
+            - unready
+        ready:
+          type: boolean
+        catalog_ready:
+          type: boolean
+        cache_ready:
+          type: boolean
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderHealth"
+
+    ValidationErrorItem:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+
+    ProblemDetails:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance
+        - correlation_id
+      properties:
+        type:
+          type: string
+          format: uri
+          examples: ["urn:pichincha:error:branch-not-found"]
+        title:
+          type: string
+          examples: ["Branch Not Found"]
+        status:
+          type: integer
+          examples: [404]
+        detail:
+          type: string
+          examples: ["Branch 'BR-999' does not exist or is disabled."]
+        instance:
+          type: string
+          examples: ["/api/v1/branches/BR-999/availability"]
+        correlation_id:
+          type: string
+          examples: ["corr-abc-123"]
+        errors:
+          type: array
+          description: Field-level validation details (present on HTTP 422 responses).
+          items:
+            $ref: "#/components/schemas/ValidationErrorItem"
