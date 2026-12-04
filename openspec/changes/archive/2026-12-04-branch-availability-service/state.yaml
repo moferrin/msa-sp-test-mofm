@@ -1,6 +1,6 @@
 change: branch-availability-service
 artifact_store: openspec
-current_phase: verify
+current_phase: archive
 updated_at: "2026-12-04"
 phases:
   explore: skipped
@@ -10,7 +10,7 @@ phases:
   tasks: completed
   apply: completed
   verify: completed
-  archive: pending
+  archive: completed
 artifacts:
   proposal: openspec/changes/branch-availability-service/proposal.md
   specs:
