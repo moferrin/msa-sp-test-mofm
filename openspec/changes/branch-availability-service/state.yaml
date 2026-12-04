@@ -1,15 +1,24 @@
 change: branch-availability-service
 artifact_store: openspec
-current_phase: propose
+current_phase: verify
 updated_at: "2026-12-04"
 phases:
   explore: skipped
   propose: completed
-  spec: pending
-  design: pending
-  tasks: pending
-  apply: pending
-  verify: pending
+  spec: completed
+  design: completed
+  tasks: completed
+  apply: completed
+  verify: completed
   archive: pending
 artifacts:
   proposal: openspec/changes/branch-availability-service/proposal.md
+  specs:
+    - openspec/changes/branch-availability-service/specs/availability-query/spec.md
+    - openspec/changes/branch-availability-service/specs/branch-directory/spec.md
+    - openspec/changes/branch-availability-service/specs/provider-integration-resilience/spec.md
+    - openspec/changes/branch-availability-service/specs/caching-and-observability/spec.md
+    - openspec/changes/branch-availability-service/specs/api-security-and-errors/spec.md
+  design: openspec/changes/branch-availability-service/design.md
+  tasks: openspec/changes/branch-availability-service/tasks.md
+  verify_report: openspec/changes/branch-availability-service/verify-report.md
