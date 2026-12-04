@@ -1,0 +1,58 @@
+schema: spec-driven
+
+context: |
+  Project: msa-sp-test-mofm (Banco Pichincha commercial branch servicing availability microservice)
+  Tech stack: Python 3.12+, FastAPI, Pydantic v2, httpx, tenacity, structlog, defusedxml, uvicorn, uv (hatchling, packages = ["app"])
+  Architecture: Hexagonal Architecture (Ports and Adapters under app/: pure domain/, application/{port/input,port/output,service}, infrastructure/{config,exception,input/adapter/rest,output/adapter/{repository,provider,cache}}, plus providers_sim/)
+  Testing: pytest, pytest-asyncio, httpx (planned; uv run pytest, 80% coverage target)
+  Style: ruff, PEP 8, RFC 7807 ProblemDetails, pure domain (Python stdlib only)
+
+strict_tdd: false
+
+testing:
+  strict_tdd: false
+  strict_tdd_reason: "Greenfield workspace: zero project manifests (e.g., pyproject.toml) discovered on disk yet; no-runner fallback applied until project scaffolding and workspace test runner exist."
+  detected_at: "2026-12-04"
+  projects: []
+  planned:
+    runner: pytest
+    test_command: "uv run pytest"
+    coverage_command: "uv run pytest --cov=app --cov-report=term-missing"
+    coverage_threshold: 80
+    layers:
+      unit: pytest
+      integration: "pytest + pytest-asyncio + httpx"
+      e2e: null
+    quality:
+      linter: "uv run ruff check ."
+      formatter: "uv run ruff format --check ."
+      type_checker: null
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Detail inbound ports (interfaces) and outbound ports separately
+    - Include sequence diagrams for multi-step domain and external provider workflows
+    - Document resilience (httpx/tenacity), caching, XML parsing security (defusedxml), and RFC 7807 ProblemDetails error mapping
+  tasks:
+    - Group by hexagonal layer (Domain -> Application -> Infrastructure -> Simulators -> Tests)
+    - Keep tasks completable in one session
+  apply:
+    guidelines:
+      - Domain remains pure Python stdlib only (dataclasses, enum, uuid, datetime, typing)
+      - Input adapters (infrastructure/input/adapter/rest) depend on application/port/input; output adapters (infrastructure/output/adapter) implement application/port/output
+      - Map domain and integration errors to RFC 7807 ProblemDetails via infrastructure/exception
+      - Use defusedxml for all XML parsing and structlog for structured logging
+      - Keep local external provider simulators isolated under providers_sim/
+    tdd: false
+    test_command: "uv run pytest"
+  verify:
+    test_command: "uv run pytest"
+    build_command: "uv run ruff check ."
+    coverage_threshold: 80
+  archive:
+    - Warn before merging destructive deltas

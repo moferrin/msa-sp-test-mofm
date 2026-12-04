@@ -1,0 +1,15 @@
+change: branch-availability-service
+artifact_store: openspec
+current_phase: propose
+updated_at: "2026-12-04"
+phases:
+  explore: skipped
+  propose: completed
+  spec: pending
+  design: pending
+  tasks: pending
+  apply: pending
+  verify: pending
+  archive: pending
+artifacts:
+  proposal: openspec/changes/branch-availability-service/proposal.md
